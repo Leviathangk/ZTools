@@ -35,7 +35,6 @@ import {
 import { isWindows11 } from '../utils/windowUtils'
 import pluginManager from './pluginManager'
 import { prepareMacPanelForShow } from '../utils/macPanelSpace'
-import { hideMacPanelImmediately } from '../utils/hideMacPanel'
 import { applyWindowBlurBeforeShow } from '../utils/windowBlur'
 import { installWindowHoverReset } from '../utils/windowHover'
 import {
@@ -1710,12 +1709,8 @@ class WindowManager {
       this.recordFocusState()
     }
 
-    // 也覆盖先请求隐藏、随后才开始取帧的操作，等到截图入口再清除残影已经太迟。
-    if (platform.isMacOS && this.mainWindow && wasMainWindowVisible) {
-      hideMacPanelImmediately(this.mainWindow)
-    } else {
-      this.mainWindow?.hide()
-    }
+    // 普通隐藏保留系统过渡动画，只有截图入口才在取帧前清除窗口内容和阴影。
+    this.mainWindow?.hide()
     if (_restoreFocus && wasMainWindowVisible) {
       void this.restorePreviousWindow()
     }

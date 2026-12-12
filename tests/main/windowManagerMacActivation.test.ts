@@ -502,6 +502,8 @@ describe('windowManager macOS activation', () => {
     windowManager.toggleWindowVisibility()
 
     expect(mainWindow.nativeHide).toHaveBeenCalledTimes(1)
+    expect(mainWindow.setOpacity).not.toHaveBeenCalled()
+    expect(mainWindow.setHasShadow).not.toHaveBeenCalled()
     expect(mainWindow.webContents.sendInputEvent).toHaveBeenCalledExactlyOnceWith({
       type: 'mouseLeave',
       x: -1,
@@ -512,17 +514,17 @@ describe('windowManager macOS activation', () => {
     expect(mocks.clipboardActivateApp).not.toHaveBeenCalled()
   })
 
-  it('hides a visible panel with its content and shadow cleared before capture', async () => {
+  it('preserves the native hide transition for a normal dismissal', async () => {
     const { default: windowManager } = await import('../../src/main/managers/windowManager')
     windowManager.createWindow()
     const panel = mocks.latestWindow.current
     panel.isVisible.mockReturnValue(true)
-    panel.getOpacity.mockReturnValue(0.75)
-    windowManager.hideWindow(false)
-    expect(panel.setOpacity.mock.calls).toEqual([[0], [0.75]])
-    expect(panel.setHasShadow.mock.calls).toEqual([[false], [true]])
-    expect(panel.setOpacity).toHaveBeenCalledBefore(panel.nativeHide)
-    expect(panel.setHasShadow).toHaveBeenCalledBefore(panel.nativeHide)
+
+    windowManager.hideWindow()
+
+    expect(panel.nativeHide).toHaveBeenCalledOnce()
+    expect(panel.setOpacity).not.toHaveBeenCalled()
+    expect(panel.setHasShadow).not.toHaveBeenCalled()
   })
 
   it('does not restore focus when a hidden main window receives a hide request', async () => {

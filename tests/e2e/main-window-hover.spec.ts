@@ -68,23 +68,23 @@ async function expectBackgroundWindow(
   const displayName = process.env.ZTOOLS_E2E_DISPLAY_NAME
   if (!displayName) return
 
-  // 以原生窗口边界为准，防止定位参数正确但实际显示跨屏。
-  const bounds = await host.evaluate((win) => win.getBounds())
-  const display = await app.evaluate(({ screen }, rect) => screen.getDisplayMatching(rect), bounds)
+  // 在同一轮事件中读取窗口位置和焦点，避免启动期 inspector 回收独立的求值 Promise。
+  const { bounds, display, focused } = await app.evaluate(async ({ screen }, win) => {
+    await new Promise<void>((resolve) => setImmediate(resolve))
+    const bounds = win.getBounds()
+    return { bounds, display: screen.getDisplayMatching(bounds), focused: win.isFocused() }
+  }, host)
   expect(display.label).toBe(displayName)
   expect(bounds.x).toBeGreaterThanOrEqual(display.bounds.x)
   expect(bounds.y).toBeGreaterThanOrEqual(display.bounds.y)
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(display.bounds.x + display.bounds.width)
   expect(bounds.y + bounds.height).toBeLessThanOrEqual(display.bounds.y + display.bounds.height)
-  expect(await host.evaluate((win) => win.isFocused())).toBe(false)
+  expect(focused).toBe(false)
 }
 
 test('鼠标移到窗口外后再次唤出，清除旧悬停并仍可悬停', async ({ hoverHost: { app } }) => {
   const page = await app.firstWindow()
   await expect(page.locator('.search-input')).toBeVisible()
-  const host = await app.browserWindow(page)
-  await expect.poll(() => host.evaluate((win) => win.isVisible())).toBe(true)
-  await expectBackgroundWindow(app, host)
 
   // 固定两个内置指令，在未选中的第二项上检查悬停背景。
   await page.evaluate(async () => {
@@ -98,6 +98,10 @@ test('鼠标移到窗口外后再次唤出，清除旧悬停并仍可悬停', as
   const selected = page.locator('.app-item.selected')
   const card = pinned.locator('.app-item').filter({ hasText: '快捷键' })
   await expect(selected).toHaveText('通用设置')
+  // 等搜索页初始化完成，再检查窗口并发送鼠标、键盘事件。
+  const host = await app.browserWindow(page)
+  await expect.poll(() => host.evaluate((win) => win.isVisible())).toBe(true)
+  await expectBackgroundWindow(app, host)
   await expect(card).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
   await card.hover()
   await expect(card).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)')
