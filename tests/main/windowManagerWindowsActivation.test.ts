@@ -192,6 +192,7 @@ vi.mock('../../src/main/managers/clipboardManager', () => ({
 
 vi.mock('../../src/main/managers/pluginManager', () => ({
   default: {
+    onMainWindowVisibilityChanged: vi.fn(),
     getCurrentPluginPath: vi.fn(() => null),
     getCurrentPluginView: vi.fn(() => null),
     isPluginViewFocused: vi.fn(() => false),
@@ -209,18 +210,23 @@ vi.mock('../../src/main/utils/windowMaterial', () => ({
   applyHostWindowOpacity: vi.fn()
 }))
 
+type TestWindowManager = Omit<
+  typeof import('../../src/main/managers/windowManager').default,
+  'createWindow' | 'getMainWindow'
+> & {
+  createWindow(): MockBrowserWindow
+  getMainWindow(): MockBrowserWindow | null
+  toggleWindow(): void
+  toggleWindowFromDoubleTap(): void
+}
+
 /**
  * 重新加载单例并暴露两个快捷键入口，不绑定显示选项或内部计时器。
  * @returns 当前用例独享的窗口管理器。
  */
-async function loadWindowManager() {
+async function loadWindowManager(): Promise<TestWindowManager> {
   const { default: manager } = await import('../../src/main/managers/windowManager')
-  return manager as unknown as Omit<typeof manager, 'createWindow' | 'getMainWindow'> & {
-    createWindow(): MockBrowserWindow
-    getMainWindow(): MockBrowserWindow | null
-    toggleWindow(): void
-    toggleWindowFromDoubleTap(): void
-  }
+  return manager as unknown as TestWindowManager
 }
 
 /**

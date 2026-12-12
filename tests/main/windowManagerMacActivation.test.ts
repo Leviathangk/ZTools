@@ -48,6 +48,8 @@ const mocks = vi.hoisted(() => {
       getParentWindow: vi.fn(() => null),
       getOpacity: vi.fn(() => 1),
       setOpacity: vi.fn(),
+      hasShadow: vi.fn(() => true),
+      setHasShadow: vi.fn(),
       setAlwaysOnTop: vi.fn(),
       setIgnoreMouseEvents: vi.fn(),
       setPosition: vi.fn(),
@@ -211,6 +213,7 @@ vi.mock('../../src/main/utils/windowUtils', () => ({
 
 vi.mock('../../src/main/managers/pluginManager', () => ({
   default: {
+    onMainWindowVisibilityChanged: vi.fn(),
     getCurrentPluginPath: vi.fn(() => null),
     restoreCurrentPluginViewHeightOnWindowShow: vi.fn(),
     isPluginViewFocused: mocks.pluginViewIsFocused,
@@ -507,6 +510,19 @@ describe('windowManager macOS activation', () => {
     expect(mainWindow.webContents.sendInputEvent).toHaveBeenCalledBefore(mainWindow.nativeHide)
     expect(mainWindow.show).not.toHaveBeenCalled()
     expect(mocks.clipboardActivateApp).not.toHaveBeenCalled()
+  })
+
+  it('hides a visible panel with its content and shadow cleared before capture', async () => {
+    const { default: windowManager } = await import('../../src/main/managers/windowManager')
+    windowManager.createWindow()
+    const panel = mocks.latestWindow.current
+    panel.isVisible.mockReturnValue(true)
+    panel.getOpacity.mockReturnValue(0.75)
+    windowManager.hideWindow(false)
+    expect(panel.setOpacity.mock.calls).toEqual([[0], [0.75]])
+    expect(panel.setHasShadow.mock.calls).toEqual([[false], [true]])
+    expect(panel.setOpacity).toHaveBeenCalledBefore(panel.nativeHide)
+    expect(panel.setHasShadow).toHaveBeenCalledBefore(panel.nativeHide)
   })
 
   it('does not restore focus when a hidden main window receives a hide request', async () => {

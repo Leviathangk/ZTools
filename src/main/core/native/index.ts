@@ -84,7 +84,7 @@ export interface ScreenCaptureOptions {
    * 默认 true：框选/点选完成即出图；传 false 才进入编辑态。
    */
   autoConfirm?: boolean
-  /** Windows 截图是否允许复用桌面预抓取帧，默认允许。 */
+  /** Windows / macOS 是否允许复用桌面预抓取帧，默认允许。 */
   usePrimedFrame?: boolean
 }
 

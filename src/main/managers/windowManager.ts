@@ -21,6 +21,7 @@ import dndManager from '../core/dndManager.js'
 import doubleTapManager from '../core/doubleTapManager.js'
 import globalInputManager from '../core/globalInputManager.js'
 import { WindowManager as NativeWindowManager } from '../core/native/index.js'
+import { recordMacWindowHide } from '../core/screenCapture'
 import clipboardManager from './clipboardManager'
 
 import { WINDOW_DEFAULT_HEIGHT, WINDOW_WIDTH } from '../common/constants'
@@ -34,6 +35,7 @@ import {
 import { isWindows11 } from '../utils/windowUtils'
 import pluginManager from './pluginManager'
 import { prepareMacPanelForShow } from '../utils/macPanelSpace'
+import { hideMacPanelImmediately } from '../utils/hideMacPanel'
 import { applyWindowBlurBeforeShow } from '../utils/windowBlur'
 import { installWindowHoverReset } from '../utils/windowHover'
 import {
@@ -669,6 +671,8 @@ class WindowManager {
     // macOS Space 迁移会临时显示和隐藏窗口，只在实际退出时清除悬停。
     installWindowHoverReset(host, () => !this.isPreparingMacSpace)
     host.on('hide', () => {
+      // 插件可能先自行隐藏宿主，再发起截图。保留这次隐藏的时刻供取帧判断。
+      if (platform.isMacOS) recordMacWindowHide(host)
       if (this.isPreparingMacSpace || this.mainWindow !== host) return
       this.cancelWindowsHotkeyFocus()
       this.cancelSummonBlur()
@@ -1706,7 +1710,12 @@ class WindowManager {
       this.recordFocusState()
     }
 
-    this.mainWindow?.hide()
+    // 也覆盖先请求隐藏、随后才开始取帧的操作，等到截图入口再清除残影已经太迟。
+    if (platform.isMacOS && this.mainWindow && wasMainWindowVisible) {
+      hideMacPanelImmediately(this.mainWindow)
+    } else {
+      this.mainWindow?.hide()
+    }
     if (_restoreFocus && wasMainWindowVisible) {
       void this.restorePreviousWindow()
     }

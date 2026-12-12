@@ -756,7 +756,7 @@ export class SettingsAPI extends MainWindowClient {
       console.log(`[Settings] 用户启用预截图优化: ${preScreenshotOptimization}`)
 
       if (preScreenshotOptimization && !skipPrime) {
-        primeScreenCaptureFrame()
+        primeScreenCaptureFrame(this.mainWindow ?? undefined)
       }
 
       console.log(`[Settings] 最终是否执行取词: ${shouldCapture}`)
